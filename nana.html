@@ -1,0 +1,785 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Nana Osaki Digital Diary — Upgraded</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Rock+Salt&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --accent:#ff004c;
+      --bg: #000;
+      --panel-bg: rgba(0,0,0,0.85);
+      --muted: #aaa;
+      --text:#fff;
+    }
+
+    /* Soft Hachi theme variables (applied when .theme-soft on body) */
+    .theme-soft {
+      --accent: #ff8fb3;
+      --bg: #f7efe7;
+      --panel-bg: rgba(255,255,255,0.92);
+      --muted: #6b6b6b;
+      --text: #1b1b1b;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Rock Salt', cursive;
+      background: url('https://static0.cbrimages.com/wordpress/wp-content/uploads/2025/04/nana-komatsu-and-nana-osaki-collage.jpg?w=1600&h=1200&fit=crop') no-repeat center center fixed;
+      background-size: cover;
+      color: var(--text);
+      min-height:100vh;
+    }
+
+    /* emoji overlay */
+    body::before {
+      content: "🎤💔🖤🎸🎤💔🖤🎸";
+      font-size: 3.2rem;
+      color: rgba(255,255,255,0.04);
+      position: fixed; inset: 0;
+      white-space: pre;
+      line-height:4rem;
+      z-index:0;
+      pointer-events:none;
+      background-repeat: repeat;
+    }
+
+    .container {
+      position: relative;
+      max-width: 980px;
+      margin: 36px auto;
+      padding: 26px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      box-shadow: 0 0 28px var(--accent);
+      z-index:1;
+      color: var(--text);
+    }
+
+    header {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+
+    h1 { margin:0; color:var(--accent); font-size:1.9rem; text-align:left; }
+
+    .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+    label{ font-size:1rem; display:block; }
+
+    input[type="date"], input[type="month"], input[type="text"], select, textarea {
+      width:100%;
+      box-sizing:border-box;
+      padding:10px;
+      background: rgba(0,0,0,0.35);
+      color:var(--text);
+      border:1px solid var(--accent);
+      border-radius:8px;
+      outline:none;
+    }
+
+    .row { display:flex; gap:12px; margin-bottom:10px; }
+    .col { flex:1; min-width:0; }
+
+    textarea { height:200px; resize:vertical; background: rgba(0,0,0,0.45); }
+
+    button {
+      background:var(--accent);
+      color:var(--text);
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      font-family:'Rock Salt', cursive;
+      transition:opacity .16s;
+    }
+    button.small { padding:6px 8px; font-size:0.95rem; }
+    button.ghost {
+      background:transparent;
+      border:1px solid var(--accent);
+      color:var(--accent);
+    }
+    button:hover { opacity:0.9; }
+
+    .spotify-embed, .photo-preview { margin-top:12px; border-radius:12px; overflow:hidden; }
+
+    footer { text-align:center; color:var(--muted); margin-top:18px; font-size:0.9rem; }
+
+    /* entries list */
+    #allEntries {
+      margin-top:18px;
+      background: rgba(0,0,0,0.25);
+      border-radius:10px;
+      padding:12px;
+      max-height:380px;
+      overflow:auto;
+    }
+
+    .entry-item { border-bottom:1px dashed var(--accent); padding:10px 6px; display:flex; gap:10px; align-items:flex-start; }
+    .entry-meta { min-width:120px; font-size:0.95rem; color:var(--muted); }
+    .entry-body { flex:1; }
+    .entry-buttons { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .small-ghost { background:transparent; border:1px solid var(--accent); color:var(--accent); padding:6px 8px; border-radius:6px; cursor:pointer; }
+
+    .summary { margin-top:12px; color:var(--muted); }
+
+    /* mood select appearance */
+    #mood { font-size:1.1rem; padding:8px 10px; }
+
+    /* responsive */
+    @media (max-width:720px){
+      .row { flex-direction:column; }
+      header { gap:8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header>
+      <div>
+        <h1>Nana's Diary</h1>
+        <div id="nanaQuote" style="color:var(--accent); font-size:1rem; margin-top:6px;"></div>
+      </div>
+
+      <div class="controls">
+        <button onclick="toggleTheme()" id="themeBtn" class="small">Switch Theme</button>
+        <button onclick="toggleAmbient()" class="small">Play Ambient</button>
+        <button onclick="exportEntries()" class="small">Export</button>
+        <button onclick="importDialog()" class="small">Import</button>
+      </div>
+    </header>
+
+    <div class="row">
+      <div class="col">
+        <label for="entryDate">Entry Date</label>
+        <input id="entryDate" type="date">
+
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <div style="flex:1;">
+            <label for="mood">Mood</label>
+            <select id="mood">
+              <option value="💖 Happy">💖 Happy</option>
+              <option value="🌧️ Sad">🌧️ Sad</option>
+              <option value="🔥 Angry">🔥 Angry</option>
+              <option value="💤 Tired">💤 Tired</option>
+              <option value="😐 Numb">😐 Numb</option>
+              <option value="🤍 Reflective">🤍 Reflective</option>
+            </select>
+          </div>
+
+          <div style="width:160px;">
+            <label for="entryMonth">Browse month</label>
+            <input id="entryMonth" type="month" onchange="filterByMonth()" />
+          </div>
+        </div>
+
+        <label for="entry" style="margin-top:10px;">Your Thoughts</label>
+        <textarea id="entry" placeholder="Write like you're in Blast..."></textarea>
+
+        <label for="spotifyLink" style="margin-top:8px;">Mood Song (Spotify link)</label>
+        <input id="spotifyLink" type="text" placeholder="Paste a Spotify track URL here (optional)">
+
+        <div class="spotify-embed" id="spotifyPlayer"></div>
+
+        <div style="margin-top:10px;">
+          <label for="photo">Attach Photo (optional)</label>
+          <input id="photo" type="file" accept="image/*">
+          <div class="photo-preview" id="photoPreviewContainer" style="display:none; margin-top:8px;">
+            <img id="photoPreview" style="width:100%; border-radius:8px;" alt="preview">
+            <button class="small small-ghost" onclick="removePhoto()" style="margin-top:6px;">Remove photo</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <button onclick="saveEntry()">Save Entry</button>
+          <button onclick="loadEntry()" class="ghost">Load Entry</button>
+          <button onclick="showAllEntries()" class="ghost">View All Entries</button>
+        </div>
+
+        <p style="text-align:center; color:var(--muted); margin-top:12px;">
+          🖤 Your diary is saved locally on this device. Only you (on this browser) can see these entries.
+        </p>
+      </div>
+
+      <div style="width:320px; min-width:260px;">
+        <div style="background:rgba(0,0,0,0.25); padding:12px; border-radius:10px;">
+          <h3 style="margin-top:0; color:var(--accent)">Diary Summary</h3>
+          <div id="summaryText" class="summary">Loading summary...</div>
+          <hr style="border:none; border-top:1px dashed var(--accent); margin:10px 0;">
+          <h4 style="margin:4px 0 8px 0; color:var(--accent)">Ambient Soundtrack</h4>
+
+          <label for="ambientSource">Paste Spotify track URL (or leave blank and upload file)</label>
+          <input id="ambientSource" type="text" placeholder="https://open.spotify.com/track/..." />
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button onclick="setAmbientFromSpotify()" class="small">Set Spotify</button>
+            <button onclick="clearAmbient()" class="small small-ghost">Clear</button>
+          </div>
+
+          <div style="margin-top:8px;">
+            <label for="ambientFile">Or upload an audio file (mp3)</label>
+            <input id="ambientFile" type="file" accept="audio/*" />
+          </div>
+
+          <div id="ambientPlayer" style="margin-top:10px;"></div>
+
+          <hr style="border:none; border-top:1px dashed var(--accent); margin:10px 0;">
+          <h4 style="margin:6px 0; color:var(--accent)">Quick Actions</h4>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button onclick="shuffleQuote()" class="small">Shuffle Quote</button>
+            <button onclick="shuffleSong()" class="small">Shuffle Song</button>
+            <button onclick="clearAllStorage()" class="small small-ghost">Clear All (danger)</button>
+            <button onclick="downloadJSON()" class="small">Download JSON</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; background:rgba(0,0,0,0.18); padding:10px; border-radius:10px;">
+          <h4 style="margin:6px 0; color:var(--accent)">Jump to Date</h4>
+          <input id="jumpDate" type="date" />
+          <div style="margin-top:8px;">
+            <button onclick="jumpToDate()" class="small">Open</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- All entries / list -->
+    <div id="allEntries" style="display:none;">
+      <h3 style="color:var(--accent); margin-top:0;">All Entries</h3>
+      <div id="entriesList"></div>
+    </div>
+
+    <footer>
+      Inspired by Nana Osaki 💔 | Keep screaming your heart out.
+    </footer>
+  </div>
+
+  <script>
+    /* -----------------------
+       Utility + Data helpers
+       ----------------------- */
+    const PREFIX = 'nana_diary_';
+    const quotes = [
+      "Even when I cry, I still want to sing.",
+      "If you see a shooting star, make a wish.",
+      "I don’t want to be protected. I want to be understood.",
+      "Scream if you want — but don't stop living.",
+      "Music is the only language that doesn't ask for permission."
+    ];
+
+    // example calm tracks for shuffle (spotify track URLs). Replace with your favourites if you want.
+    const calmTracks = [
+      "https://open.spotify.com/track/3GkqQYz1h1v9j4ZQefY1EH", // placeholder example; replace as desired
+      "https://open.spotify.com/track/2TpxZ7JUBn3uw46aR7qd6V"
+    ];
+
+    // theme
+    function toggleTheme(){
+      const body = document.body;
+      body.classList.toggle('theme-soft');
+      document.getElementById('themeBtn').innerText = body.classList.contains('theme-soft') ? 'Switch to Punk' : 'Switch to Soft';
+    }
+
+    // date helpers
+    function formatDate(d){
+      if(!d) return '';
+      const dt = new Date(d);
+      if (isNaN(dt)) return d;
+      return dt.toISOString().slice(0,10);
+    }
+
+    // spotify ID extraction
+    function extractSpotifyID(url){
+      if(!url) return null;
+      const regex = /open\.spotify\.com\/track\/([a-zA-Z0-9]+)/;
+      const m = url.match(regex);
+      return m ? m[1] : null;
+    }
+
+    /* -----------------------
+       Quote + Shuffle
+       ----------------------- */
+    function shuffleQuote(){
+      document.getElementById('nanaQuote').innerText = quotes[Math.floor(Math.random() * quotes.length)];
+    }
+    // set initial random quote
+    document.getElementById('nanaQuote').innerText = quotes[Math.floor(Math.random()*quotes.length)];
+
+    /* -----------------------
+       Photo handling (base64)
+       ----------------------- */
+    let stagedPhotoBase64 = null;
+    const photoInput = document.getElementById('photo');
+    const photoPreview = document.getElementById('photoPreview');
+    const photoPreviewContainer = document.getElementById('photoPreviewContainer');
+
+    photoInput.addEventListener('change', () => {
+      const file = photoInput.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e){
+        stagedPhotoBase64 = e.target.result;
+        photoPreview.src = stagedPhotoBase64;
+        photoPreviewContainer.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function removePhoto(){
+      stagedPhotoBase64 = null;
+      photoPreview.src = '';
+      photoPreviewContainer.style.display = 'none';
+      photoInput.value = '';
+    }
+
+    /* -----------------------
+       Save / Load / Delete
+       ----------------------- */
+    function saveEntry(){
+      const date = document.getElementById('entryDate').value;
+      if(!date){ alert('Please select a date.'); return; }
+
+      const data = {
+        text: document.getElementById('entry').value || '',
+        spotify: document.getElementById('spotifyLink').value || '',
+        mood: document.getElementById('mood').value || '',
+        photo: stagedPhotoBase64 || null,
+        ts: Date.now()
+      };
+
+      localStorage.setItem(PREFIX + date, JSON.stringify(data));
+      alert('Entry saved for ' + date);
+      updateSummary();
+    }
+
+    function loadEntry(){
+      const date = document.getElementById('entryDate').value;
+      if(!date){ alert('Please select a date.'); return; }
+
+      const saved = localStorage.getItem(PREFIX + date);
+      if(!saved){ alert('No entry found for this date.'); clearEditor(); return; }
+
+      const data = JSON.parse(saved);
+      document.getElementById('entry').value = data.text || '';
+      document.getElementById('spotifyLink').value = data.spotify || '';
+      document.getElementById('mood').value = data.mood || '';
+      stagedPhotoBase64 = data.photo || null;
+
+      if(stagedPhotoBase64){
+        photoPreview.src = stagedPhotoBase64;
+        photoPreviewContainer.style.display = 'block';
+      } else {
+        photoPreview.src = '';
+        photoPreviewContainer.style.display = 'none';
+      }
+
+      showSpotifyEmbed(data.spotify);
+      alert('Loaded entry for ' + date);
+    }
+
+    function clearEditor(){
+      document.getElementById('entry').value = '';
+      document.getElementById('spotifyLink').value = '';
+      document.getElementById('mood').value = '💖 Happy';
+      stagedPhotoBase64 = null;
+      photoPreview.src = '';
+      photoPreviewContainer.style.display = 'none';
+      document.getElementById('spotifyPlayer').innerHTML = '';
+    }
+
+    function deleteEntry(date){
+      if(!confirm('Delete entry for ' + date + '?')) return;
+      localStorage.removeItem(PREFIX + date);
+      showAllEntries();
+      updateSummary();
+    }
+
+    /* -----------------------
+       Show all entries + filter by month
+       ----------------------- */
+    function showAllEntries(){
+      const container = document.getElementById('allEntries');
+      const list = document.getElementById('entriesList');
+      list.innerHTML = '';
+      const keys = Object.keys(localStorage).filter(k => k.startsWith(PREFIX));
+      if(keys.length === 0){
+        list.innerHTML = '<p style="color:var(--muted)">No entries yet 💭</p>';
+        container.style.display = 'block';
+        return;
+      }
+
+      // sort descending by date
+      keys.sort((a,b)=> b.localeCompare(a));
+
+      keys.forEach(k => {
+        const date = k.replace(PREFIX,'');
+        const d = JSON.parse(localStorage.getItem(k));
+        const preview = d.text ? (d.text.length>160 ? d.text.substring(0,160)+'...' : d.text) : '(empty)';
+        const spotifyID = extractSpotifyID(d.spotify);
+
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = `
+          <div class="entry-meta">
+            <strong style="color:var(--accent)">${date}</strong><br/>
+            ${d.mood || ''}<br/>
+            <span style="color:var(--muted); font-size:0.85rem;">Saved ${(new Date(d.ts)).toLocaleString()}</span>
+          </div>
+          <div class="entry-body">
+            <div style="font-size:1rem;">${escapeHtml(preview)}</div>
+            ${d.photo ? `<div style="margin-top:8px;"><img src="${d.photo}" style="max-width:160px; border-radius:8px;"></div>` : ''}
+            ${spotifyID ? `<div style="margin-top:8px;"><iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/${spotifyID}?utm_source=generator&theme=0" width="100%" height="72" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></div>` : ''}
+            <div class="entry-buttons">
+              <button class="small-ghost" onclick="openEntry('${date}')">Open</button>
+              <button class="small-ghost" onclick="downloadEntry('${date}')">Download</button>
+              <button class="small-ghost" onclick="deleteEntry('${date}')">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+
+      container.style.display = container.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function openEntry(date){
+      document.getElementById('entryDate').value = date;
+      loadEntry();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    /* -----------------------
+       Export / Import / Download
+       ----------------------- */
+    function exportEntries(){
+      const keys = Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).sort();
+      if(keys.length === 0){ alert('No entries to export.'); return; }
+      let text = "Nana Osaki Digital Diary Export\n\n";
+      keys.forEach(k => {
+        const date = k.replace(PREFIX,'');
+        const d = JSON.parse(localStorage.getItem(k));
+        text += `--- ${date} ---\nMood: ${d.mood || ''}\n${d.text || ''}\n`;
+        if(d.spotify) text += `SONG: ${d.spotify}\n`;
+        if(d.photo) text += `[photo embedded]\n`;
+        text += '\n';
+      });
+
+      const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Nana_Diary_Export_' + new Date().toISOString().slice(0,10) + '.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // download single entry as json
+    function downloadEntry(date){
+      const key = PREFIX + date;
+      const saved = localStorage.getItem(key);
+      if(!saved){ alert('No entry found'); return; }
+      const blob = new Blob([saved], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nana_diary_${date}.json`;
+      a.click();
+    }
+
+    // download whole storage as JSON
+    function downloadJSON(){
+      const keys = Object.keys(localStorage).filter(k => k.startsWith(PREFIX));
+      const obj = {};
+      keys.forEach(k=> obj[k] = JSON.parse(localStorage.getItem(k)));
+      const blob = new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nana_diary_backup.json';
+      a.click();
+    }
+
+    // import prompt
+    function importDialog(){
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json,text/json';
+      input.onchange = function(e){
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          try {
+            const obj = JSON.parse(ev.target.result);
+            // if file is exported as object of keys
+            if(typeof obj === 'object' && Object.keys(obj).some(k=>k.startsWith(PREFIX))){
+              Object.entries(obj).forEach(([k,v]) => localStorage.setItem(k, JSON.stringify(v)));
+            } else {
+              // maybe array of entries? or single entry
+              alert('Imported file format recognized. Saving entries...');
+              // try to infer
+              Object.entries(obj).forEach(([k,v]) => {
+                if(k.startsWith('nana_diary_')) {
+                  localStorage.setItem(k, JSON.stringify(v));
+                } else {
+                  // if object keyed by date
+                  try {
+                    const maybeDate = new Date(k);
+                    if(!isNaN(maybeDate)){
+                      localStorage.setItem(PREFIX + k, JSON.stringify(v));
+                    }
+                  } catch(e){}
+                }
+              });
+            }
+            alert('Import finished.');
+            updateSummary();
+          } catch(err){
+            alert('Failed to import: ' + err);
+          }
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    }
+
+    /* -----------------------
+       Ambient soundtrack handling
+       - supports paste Spotify track URL (embed)
+       - or upload an audio file (plays in audio element)
+       ----------------------- */
+    let ambientAudioEl = null;
+    const ambientFileInput = document.getElementById('ambientFile');
+    const ambientSourceInput = document.getElementById('ambientSource');
+
+    function setAmbientFromSpotify(){
+      const url = ambientSourceInput.value.trim();
+      const id = extractSpotifyID(url);
+      if(!id){ alert('Please paste a Spotify track URL to set as ambient.'); return; }
+      const container = document.getElementById('ambientPlayer');
+      container.innerHTML = `<iframe src="https://open.spotify.com/embed/track/${id}?utm_source=generator&theme=0" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+    }
+
+    ambientFileInput.addEventListener('change', function(){
+      const f = this.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = function(e){
+        const url = e.target.result;
+        const container = document.getElementById('ambientPlayer');
+        container.innerHTML = '';
+        // create audio tag
+        ambientAudioEl = document.createElement('audio');
+        ambientAudioEl.controls = true;
+        ambientAudioEl.loop = true;
+        ambientAudioEl.src = url;
+        container.appendChild(ambientAudioEl);
+        ambientAudioEl.play().catch(()=>{/* user gesture required sometimes */});
+      };
+      reader.readAsDataURL(f);
+    });
+
+    function clearAmbient(){
+      ambientSourceInput.value = '';
+      document.getElementById('ambientPlayer').innerHTML = '';
+      ambientAudioEl = null;
+    }
+
+    function toggleAmbient(){
+      // if audio element present, toggle play/pause
+      if(ambientAudioEl){
+        if(ambientAudioEl.paused) ambientAudioEl.play();
+        else ambientAudioEl.pause();
+        return;
+      }
+      // else if spotify iframe present, just open ambient player UI
+      const ap = document.getElementById('ambientPlayer');
+      if(ap.innerHTML.trim() !== '') { ap.scrollIntoView({behavior:'smooth'}); return; }
+      alert('Set an ambient track first: paste a Spotify track URL on the right, or upload an audio file.');
+    }
+
+    /* -----------------------
+       Spotify preview for entry
+       ----------------------- */
+    const spotifyLinkInput = document.getElementById('spotifyLink');
+    spotifyLinkInput.addEventListener('input', function(){
+      showSpotifyEmbed(this.value);
+    });
+
+    function showSpotifyEmbed(url){
+      const id = extractSpotifyID(url);
+      const div = document.getElementById('spotifyPlayer');
+      if(!id){ div.innerHTML = ''; return; }
+      div.innerHTML = `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/${id}?utm_source=generator&theme=0" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+    }
+
+    /* -----------------------
+       Shuffle song for mood (uses calmTracks)
+       ----------------------- */
+    function shuffleSong(){
+      const url = calmTracks[Math.floor(Math.random() * calmTracks.length)];
+      document.getElementById('spotifyLink').value = url;
+      showSpotifyEmbed(url);
+      // also set ambient if user wants
+      document.getElementById('ambientSource').value = url;
+      setAmbientFromSpotify();
+    }
+
+    /* -----------------------
+       Summary: count + longest streak
+       ----------------------- */
+    function updateSummary(){
+      const keys = Object.keys(localStorage).filter(k=>k.startsWith(PREFIX)).map(k=>k.replace(PREFIX,'')).sort();
+      const count = keys.length;
+      let streak = 0;
+      let longest = 0;
+      let prev = null;
+      // keys are ISO date strings (YYYY-MM-DD)
+      keys.forEach(k=>{
+        const d = new Date(k);
+        if(isNaN(d)) return;
+        if(!prev){
+          streak = 1;
+        } else {
+          const diff = (d - prev) / (1000*60*60*24);
+          if(Math.round(diff) === 1 || Math.round(diff) === -1){ // handle ordering
+            // if keys sorted ascending? our keys sorted ascending
+            streak += 1;
+          } else {
+            if(streak > longest) longest = streak;
+            streak = 1;
+          }
+        }
+        prev = d;
+      });
+      if(streak > longest) longest = streak;
+
+      const summaryEl = document.getElementById('summaryText');
+      summaryEl.innerHTML = `
+        <div><strong>${count}</strong> entries</div>
+        <div>Longest streak: <strong>${longest}</strong> day(s)</div>
+        <div style="margin-top:6px; color:var(--muted);">Tip: use the month selector to filter entries by month.</div>
+      `;
+    }
+
+    /* -----------------------
+       Filter by month (uses entryMonth input)
+       ----------------------- */
+    function filterByMonth(){
+      const m = document.getElementById('entryMonth').value; // format YYYY-MM
+      if(!m){ showAllEntries(); return; }
+      const keys = Object.keys(localStorage).filter(k=>k.startsWith(PREFIX)).map(k=>k.replace(PREFIX,''));
+      const sel = keys.filter(d => d.startsWith(m));
+      if(sel.length === 0){ alert('No entries for this month.'); return; }
+      // show only these entries in entriesList
+      const list = document.getElementById('entriesList');
+      list.innerHTML = '';
+      sel.sort((a,b)=> b.localeCompare(a)).forEach(date => {
+        const data = JSON.parse(localStorage.getItem(PREFIX + date));
+        const preview = data.text ? (data.text.length>160 ? data.text.substring(0,160)+'...' : data.text) : '(empty)';
+        const node = document.createElement('div');
+        node.className = 'entry-item';
+        node.innerHTML = `
+          <div class="entry-meta"><strong style="color:var(--accent)">${date}</strong><br/>${data.mood || ''}</div>
+          <div class="entry-body">
+            <div>${escapeHtml(preview)}</div>
+            ${data.photo ? `<div style="margin-top:8px;"><img src="${data.photo}" style="max-width:160px; border-radius:8px;"></div>` : ''}
+            <div class="entry-buttons" style="margin-top:8px;">
+              <button class="small-ghost" onclick="openEntry('${date}')">Open</button>
+              <button class="small-ghost" onclick="downloadEntry('${date}')">Download</button>
+              <button class="small-ghost" onclick="deleteEntry('${date}')">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(node);
+      });
+      document.getElementById('allEntries').style.display = 'block';
+    }
+
+    /* -----------------------
+       helper: jump to date
+       ----------------------- */
+    function jumpToDate(){
+      const d = document.getElementById('jumpDate').value;
+      if(!d){ alert('Choose a date'); return; }
+      document.getElementById('entryDate').value = d;
+      loadEntry();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    /* -----------------------
+       Clear all storage (danger)
+       ----------------------- */
+    function clearAllStorage(){
+      if(!confirm('This will remove ALL diary entries from this browser. Are you sure?')) return;
+      const keys = Object.keys(localStorage).filter(k=>k.startsWith(PREFIX));
+      keys.forEach(k=> localStorage.removeItem(k));
+      updateSummary();
+      showAllEntries();
+      alert('All diary entries removed from this browser.');
+    }
+
+    /* -----------------------
+       Small helpers
+       ----------------------- */
+    function escapeHtml(s){
+      if(!s) return '';
+      return s.replace(/[&<>"'`=\/]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','=':'&#61;','/':'&#47;'}[c]; });
+    }
+
+    // delete button calls deleteEntry(date) already defined above
+
+    /* -----------------------
+       Auto-save every 12s (gentle)
+       ----------------------- */
+    setInterval(() => {
+      const date = document.getElementById('entryDate').value;
+      if(date){
+        // auto-save silently (no alert)
+        const data = {
+          text: document.getElementById('entry').value || '',
+          spotify: document.getElementById('spotifyLink').value || '',
+          mood: document.getElementById('mood').value || '',
+          photo: stagedPhotoBase64 || null,
+          ts: Date.now()
+        };
+        localStorage.setItem(PREFIX + date, JSON.stringify(data));
+        updateSummary();
+      }
+    }, 12000);
+
+    /* -----------------------
+       Init
+       ----------------------- */
+    function init(){
+      // default theme label
+      document.getElementById('themeBtn').innerText = document.body.classList.contains('theme-soft') ? 'Switch to Punk' : 'Switch Theme';
+      updateSummary();
+      shuffleQuote();
+    }
+
+    // shuffle a quote and an optional song for calm vibe
+    function shuffleInitialCalm(){
+      shuffleQuote();
+      // set calm song to spotifyLink and ambient if any calmTracks set
+      if(calmTracks.length>0){
+        const url = calmTracks[0];
+        document.getElementById('spotifyLink').value = url;
+        showSpotifyEmbed(url);
+      }
+    }
+
+    // called by shuffle button to load a random quote + song
+    shuffleInitialCalm();
+    init();
+
+    // export summary update on load/visibility changes
+    document.addEventListener('visibilitychange', () => { if(!document.hidden) updateSummary(); });
+
+  </script>
+</body>
+</html>
